@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إمبراطورية الأساطير النهائية 👑</title>
+    <style>
+        :root { --main: #00f2ff; --accent: #ff00ff; --bg: #050a18; --gold: #fbbf24; --error: #ff4757; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; text-align: center; overflow-x: hidden; }
+        
+        /* واجهة القائمة الرئيسية */
+        #menu { display: block; padding: 20px; animation: fadeIn 0.5s; }
+        .head { padding: 40px; background: #0f172a; border-bottom: 4px solid var(--main); border-radius: 0 0 50px 50px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; max-width: 1100px; margin: 30px auto; }
+        .box { background: #1e293b; padding: 20px; border-radius: 20px; border: 2px solid #334155; cursor: pointer; transition: 0.3s; }
+        .box:hover { border-color: var(--main); transform: translateY(-5px); box-shadow: 0 0 15px var(--main); }
+        .icon { font-size: 3rem; margin-bottom: 10px; display: block; }
+
+        /* منطقة اللعب */
+        #game-area { display: none; padding: 20px; min-height: 100vh; background: radial-gradient(circle, #1e293b, #050a18); }
+        .container { background: #0f172a; max-width: 550px; margin: 20px auto; padding: 35px; border-radius: 40px; border: 3px solid var(--accent); position: relative; box-shadow: 0 0 50px rgba(0,0,0,0.5); }
+        
+        .btn { background: var(--main); color: #000; padding: 12px 30px; border-radius: 50px; border: none; font-weight: bold; cursor: pointer; margin: 10px; font-size: 1.1rem; }
+        input { width: 85%; padding: 15px; margin: 20px 0; border-radius: 15px; border: 2px solid var(--main); background: #000; color: white; text-align: center; font-size: 1.3rem; outline: none; }
+        
+        /* واجهة الخطأ المخصصة */
+        #error-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center; }
+        .error-card { background: #1e293b; padding: 40px; border-radius: 30px; border: 3px solid var(--error); max-width: 400px; width: 90%; animation: pop 0.3s; }
+        
+        .hint-text { color: var(--gold); background: rgba(251, 191, 36, 0.1); padding: 10px; border-radius: 10px; margin: 10px 0; display: none; border: 1px dashed var(--gold); }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes pop { from { transform: scale(0.8); } to { transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+<div id="error-overlay">
+    <div class="error-card">
+        <span style="font-size: 4rem;">❌</span>
+        <h2 style="color: var(--error);">إجابة خاطئة!</h2>
+        <p>لا تقلق، حاول مرة أخرى أو استعن بكشف السر.</p>
+        <button class="btn" style="background: var(--error); color: white;" onclick="closeError()">حاول مجدداً</button>
+    </div>
+</div>
+
+<div id="menu">
+    <div class="head">
+        <h1 style="color: var(--main); margin: 0;">👑 إمبراطورية الأساطير</h1>
+        <p>تم تفعيل 10 ألعاب أسطورية بنجاح</p>
+    </div>
+    <div class="grid" id="mainGrid"></div>
+</div>
+
+<div id="game-area">
+    <button class="btn" style="background:#475569; color:white;" onclick="location.reload()">🔙 عودة للقائمة</button>
+    <div class="container" id="content"></div>
+</div>
+
+<script>
+    const gamesData = {
+        math: { n: "تحدي الأرقام", icon: "⚡", q: [
+            {q: "12 × 3?", a: "36", h: "ثلاثة درازن"}, {q: "نصف الـ 150?", a: "75", h: "70 + 5"},
+            {q: "9 × 9?", a: "81", h: "ثمانون وواحد"}, {q: "100 - 45?", a: "55", h: "خمسات"}, {q: "5 × 20?", a: "100", h: "رقم القرن"}
+        ]},
+        word: { n: "ملك الكلمات", icon: "🔠", q: [
+            {q: "رتب ( ج - م - ل )", a: "جمل", h: "سفينة الصحراء"}, {q: "رتب ( خ - ب - ز )", a: "خبز", h: "يؤكل مع الجبن"},
+            {q: "رتب ( ش - م - س )", a: "شمس", h: "تشرق نهاراً"}, {q: "رتب ( ق - م - ر )", a: "قمر", h: "ينير الليل"}, {q: "رتب ( ع - ل - م )", a: "علم", h: "رمز البلاد"}
+        ]},
+        logic: { n: "اختبار الذكاء", icon: "💡", q: [
+            {q: "له عين ولا يرى؟", a: "إبرة", h: "للخياطة"}, {q: "ابن أمك وليس أخوك؟", a: "أنا", h: "أنت المتحدث"},
+            {q: "يتكلم بلا لسان؟", a: "هاتف", h: "جهاز اتصال"}, {q: "كلما زاد نقص؟", a: "العمر", h: "مرتبط بالزمن"}, {q: "شيء تذبحه وتبكي عليه؟", a: "بصل", h: "من الخضروات"}
+        ]},
+        flag: { n: "خبير الأعلام", icon: "🚩", q: [
+            {q: "علم أحمر بوسطه نجمة خضراء؟", a: "المغرب", h: "دولة عربية"}, {q: "أخضر وبوسطه سيف؟", a: "السعودية", h: "دولة خليجية"},
+            {q: "أبيض بوسطه دائرة حمراء؟", a: "اليابان", h: "كوكب اليابان"}, {q: "أزرق وأبيض وأحمر طولي؟", a: "فرنسا", h: "دولة أوروبية"}, {q: "نجمة واحدة كبيرة و4 صغيرة؟", a: "الصين", h: "سور الصين العظيم"}
+        ]},
+        space: { n: "رحلة الفضاء", icon: "🚀", q: [
+            {q: "الكوكب الأحمر؟", a: "المريخ", h: "جار الأرض"}, {q: "أكبر كوكب في المجموعة؟", a: "المشتري", h: "عملاق غازي"},
+            {q: "نجم المجموعة الشمسية؟", a: "الشمس", h: "مصدر الحرارة"}, {q: "كوكب له حلقات واضحة؟", a: "زحل", h: "جميل جداً"}, {q: "الكوكب الذي نعيش فيه؟", a: "الأرض", h: "الكوكب الأزرق"}
+        ]},
+        animal: { n: "عالم الحيوان", icon: "🦁", q: [
+            {q: "ملك الغابة؟", a: "أسد", h: "له لبدة كبيرة"}, {q: "أسرع حيوان بري؟", a: "فهد", h: "مرقط بسواد"},
+            {q: "أكبر حيوان في العالم؟", a: "حوت", h: "يعيش في المحيط"}, {q: "حيوان يغير لونه؟", a: "حرباء", h: "تتخفى عن الأعداء"}, {q: "له خرطوم طويل؟", a: "فيل", h: "ضخم جداً"}
+        ]},
+        riddle: { n: "المحقق الصغير", icon: "🔍", q: [
+            {q: "أين يقع البحر الذي لا يوجد فيه ماء؟", a: "الخريطة", h: "رسم للبلاد"}, {q: "له أرجل ولا يمشي؟", a: "كرسي", h: "للجلوس عليه"},
+            {q: "يخترق الزجاج ولا يكسره؟", a: "ضوء", h: "يأتي من الشمس"}, {q: "ما هو الشيء الذي لا يبتل بالماء؟", a: "ظل", h: "يتبعك دائماً"}, {q: "ما هو القفص الذي لا يحبس عصفور؟", a: "الصدر", h: "جزء من جسمك"}
+        ]},
+        sport: { n: "تحدي الرياضة", icon: "🏆", q: [
+            {q: "كم لاعب في فريق كرة القدم؟", a: "11", h: "فريق كامل"}, {q: "أين أقيم مونديال 2022؟", a: "قطر", h: "دولة عربية"},
+            {q: "من فاز بكأس العالم 2022؟", a: "الأرجنتين", h: "فريق ميسي"}, {q: "رياضة تسمى الملوك؟", a: "التنس", h: "تستخدم المضرب"}, {q: "كم مدة شوط المباراة؟", a: "45", h: "دقيقة"}
+        ]},
+        food: { n: "مطبخ الأساطير", icon: "🍕", q: [
+            {q: "فاكهة حمراء بذورها بالخارج؟", a: "فراولة", h: "طعمها حامض حلو"}, {q: "طعام إيطالي مستدير؟", a: "بيتزا", h: "بالجبنة والصلصة"},
+            {q: "يصنع منه السكر؟", a: "قصب", h: "نبات طويل"}, {q: "مادة أساسية في الخبز؟", a: "دقيق", h: "مطحون القمح"}, {q: "تؤكل مع التمر دائماً؟", a: "قهوة", h: "مشروب الضيافة"}
+        ]},
+        cap: { n: "خبير العواصم", icon: "🌍", q: [
+            {q: "عاصمة مصر؟", a: "القاهرة", h: "مدينة الألف مئذنة"}, {q: "عاصمة السعودية؟", a: "الرياض", h: "تبدأ بالـ ر"},
+            {q: "عاصمة فرنسا؟", a: "باريس", h: "مدينة العطور"}, {q: "عاصمة الكويت؟", a: "الكويت", h: "نفس اسم الدولة"}, {q: "عاصمة اليابان؟", a: "طوكيو", h: "عاصمة التكنولوجيا"}
+        ]}
+    };
+
+    const grid = document.getElementById('mainGrid');
+    Object.keys(gamesData).forEach(key => {
+        grid.innerHTML += `<div class="box" onclick="start('${key}')"><span class="icon">${gamesData[key].icon}</span>${gamesData[key].n}</div>`;
+    });
+
+    let currentLvl = 0; let currentKey = '';
+
+    function start(k) {
+        currentKey = k; currentLvl = 0;
+        document.getElementById('menu').style.display = 'none';
+        document.getElementById('game-area').style.display = 'block';
+        update();
+    }
+
+    function update() {
+        const game = gamesData[currentKey];
+        const step = game.q[currentLvl];
+        document.getElementById('content').innerHTML = `
+            <h3 style="color:var(--main)">المرحلة ${currentLvl + 1} من 5</h3>
+            <h2>${game.n}</h2>
+            <p style="font-size:1.6rem; margin:20px 0;">${step.q}</p>
+            <input type="text" id="ans" placeholder="اكتب الإجابة..." autocomplete="off">
+            <div id="hBox" class="hint-text">💡 تلميح: ${step.h}</div>
+            <br>
+            <button class="btn" onclick="check()">تحقق</button>
+            <button class="btn" style="background:none; color:var(--gold); border:1px solid var(--gold)" onclick="document.getElementById('hBox').style.display='block'">كشف السر</button>
+        `;
+    }
+
+    function check() {
+        const val = document.getElementById('ans').value.trim();
+        const correct = gamesData[currentKey].q[currentLvl].a;
+        if(val == correct || val.toLowerCase() == correct.toLowerCase()) {
+            currentLvl++;
+            if(currentLvl >= 5) win(); else update();
+        } else {
+            document.getElementById('error-overlay').style.display = 'flex';
+        }
+    }
+
+    function closeError() { document.getElementById('error-overlay').style.display = 'none'; }
+
+    function win() {
+        document.getElementById('content').innerHTML = `
+            <h1 style="color:var(--main); font-size:3rem;">🏆 مذهل!</h1>
+            <p style="font-size:1.2rem;">لقد ختمت تحدي ${gamesData[currentKey].n}!</p>
+            <button class="btn" onclick="location.reload()">لعبة أخرى</button>
+        `;
+    }
+</script>
+</body>
+</html>
